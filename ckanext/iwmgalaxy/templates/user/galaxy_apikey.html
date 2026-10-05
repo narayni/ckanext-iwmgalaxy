@@ -1,0 +1,68 @@
+{% extends "page.html" %}
+
+{% block subtitle %}{{ _('Galaxy API Key') }}{% endblock %}
+
+{% block primary_content %}
+<div class="module">
+  <h1 class="page-heading">{{ _('Galaxy API Key') }}</h1>
+
+  <div class="module-content">
+
+    {% if has_key %}
+      <div class="alert alert-success">
+        <i class="fa fa-check-circle"></i>
+        {{ _('Galaxy API key is configured.') }}
+        {% if galaxy_url %}
+          {{ _('Connected to') }}: <a href="{{ galaxy_url }}" target="_blank" rel="noopener">{{ galaxy_url }}</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="alert alert-warning">
+        <i class="fa fa-exclamation-triangle"></i>
+        {{ _('No Galaxy API key set. Export and import features will not work until you add one.') }}
+      </div>
+    {% endif %}
+
+    <p>
+      {{ _('Your API key is stored in your CKAN profile and used only for Galaxy requests made by you.') }}
+      {% if galaxy_url %}
+        {{ _('Get your key from') }}:
+        <a href="{{ galaxy_url }}" target="_blank" rel="noopener">{{ galaxy_url }}</a>
+        → <strong>User → Preferences → Manage API Key</strong>
+      {% endif %}
+    </p>
+
+    <form method="post" action="{{ h.url_for('iwmgalaxy.galaxy_apikey_post') }}">
+      {{ h.csrf_input() if h.csrf_input is defined else '' }}
+      <div class="form-group">
+        <label for="galaxy_api_key">{{ _('Galaxy API Key') }}</label>
+        <input type="password"
+               id="galaxy_api_key"
+               name="galaxy_api_key"
+               class="form-control"
+               placeholder="{{ _('Paste your Galaxy API key here') }}"
+               autocomplete="off"
+               required />
+      </div>
+      <button type="submit" class="btn btn-primary">
+        {{ _('Save API Key') }}
+      </button>
+    </form>
+
+    {% if has_key %}
+      <hr />
+      <form method="post"
+            action="{{ h.url_for('iwmgalaxy.galaxy_apikey_delete') }}"
+            style="margin-top: 8px;">
+        {{ h.csrf_input() if h.csrf_input is defined else '' }}
+        <button type="submit" class="btn btn-danger"
+                onclick="return confirm('{{ _('Remove Galaxy API key?') }}')">
+          <i class="fa fa-trash"></i>
+          {{ _('Remove API Key') }}
+        </button>
+      </form>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

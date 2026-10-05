@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ckanext-iwmgalaxy"
+version = "0.1.0"
+description = "CKAN extension for Galaxy data import/export integration"
+requires-python = ">=3.8"
+dependencies = ["requests"]
+
+[project.entry-points."ckan.plugins"]
+iwmgalaxy = "ckanext.iwmgalaxy.plugin:IwmGalaxyPlugin"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ckanext*"]

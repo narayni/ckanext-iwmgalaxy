@@ -1,0 +1,82 @@
+{#
+  Extends read_base.html and adds Galaxy sidebar for datasets in Galaxy-enabled orgs.
+  Shows Export to Galaxy and Import from Galaxy controls.
+#}
+{% ckan_extends %}
+
+{% block secondary_content %}
+  {{ super() }}
+
+  {% set _is_galaxy = h.galaxy_is_galaxy_org(pkg.get('owner_org', '')) %}
+
+  {% if _is_galaxy %}
+    {% set _extras = {} %}
+    {% for e in pkg.get('extras', []) %}
+      {% set _ = _extras.update({e.key: e.value}) %}
+    {% endfor %}
+
+    <div class="module module-narrow module-shallow">
+      <h2 class="module-heading">Galaxy</h2>
+      <div class="module-content">
+
+        {% if h.galaxy_user_can_export(pkg) %}
+          {% set _has_key = h.galaxy_user_has_key() %}
+
+          {% if not _has_key %}
+            <div class="alert alert-warning" style="font-size:0.85em; margin-bottom:8px;">
+              <i class="fa fa-exclamation-triangle"></i>
+              {{ _('No Galaxy API key.') }}
+              <a href="{{ h.url_for('iwmgalaxy.galaxy_apikey_get') }}">{{ _('Set it here') }}</a>.
+            </div>
+          {% endif %}
+
+          {# ── Export to Galaxy ───────────────────────────────────── #}
+          <form method="post"
+                action="{{ h.url_for('iwmgalaxy.export_to_galaxy', id=pkg.name) }}">
+            {{ h.csrf_input() if h.csrf_input is defined else '' }}
+            <button type="submit" class="btn btn-primary btn-block"
+                    {% if not _has_key %}disabled{% endif %}
+                    onclick="return confirm('{{ _('Export all resources to a new Galaxy history?') }}')">
+              <i class="fa fa-upload"></i>
+              {{ _('Export to Galaxy') }}
+            </button>
+          </form>
+
+          {# ── Import from Galaxy ─────────────────────────────────── #}
+          <form method="post"
+                action="{{ h.url_for('iwmgalaxy.import_from_galaxy', id=pkg.name) }}"
+                style="margin-top: 8px;">
+            {{ h.csrf_input() if h.csrf_input is defined else '' }}
+            <div class="input-group" style="width:100%">
+              <input type="text" name="galaxy_history_id"
+                     class="form-control input-sm"
+                     placeholder="{{ _('Galaxy history ID') }}"
+                     {% if not _has_key %}disabled{% endif %}
+                     required />
+            </div>
+            <button type="submit" class="btn btn-default btn-block"
+                    {% if not _has_key %}disabled{% endif %}
+                    style="margin-top: 4px;">
+              <i class="fa fa-download"></i>
+              {{ _('Import from Galaxy') }}
+            </button>
+          </form>
+
+        {% endif %}{# user_can_export #}
+
+        {# ── Galaxy history link (if previously exported) ─────────── #}
+        {% if _extras.get('galaxy_history_url') %}
+          <p style="margin-top: 8px; font-size: 0.85em;">
+            {{ _('Galaxy history') }}:
+            <a href="{{ _extras['galaxy_history_url'] }}" target="_blank" rel="noopener">
+              {{ _('Open in Galaxy') }}
+            </a>
+          </p>
+        {% endif %}
+
+      </div>
+    </div>
+
+  {% endif %}{# _is_galaxy #}
+
+{% endblock %}

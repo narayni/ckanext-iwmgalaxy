@@ -1,0 +1,12 @@
+{% ckan_extends %}
+
+{% block page_primary_action %}
+  {{ super() }}
+  {% if h.galaxy_is_galaxy_org(group_dict.name) %}
+    <a href="{{ h.url_for('dataset.new') }}"
+       class="btn btn-primary">
+      <i class="fa fa-plus-circle"></i>
+      {{ _('New Galaxy Dataset') }}
+    </a>
+  {% endif %}
+{% endblock %}
