@@ -49,6 +49,34 @@ def current_user_has_galaxy_key() -> bool:
     return bool(get_user_galaxy_api_key(username))
 
 
+def get_user_ckan_token(username: str) -> str:
+    """Return stored CKAN API token for Galaxy export, or empty string."""
+    if not username:
+        return ""
+    try:
+        user = toolkit.get_action("user_show")(
+            _sysadmin_context(),
+            {"id": username, "include_plugin_extras": True},
+        )
+        extras = user.get("plugin_extras") or {}
+        return extras.get("iwmgalaxy", {}).get("ckan_token", "")
+    except Exception:
+        return ""
+
+
+def set_user_ckan_token(username: str, token: str) -> None:
+    """Store CKAN API token in user plugin_extras for Galaxy export."""
+    context = _sysadmin_context()
+    user = toolkit.get_action("user_show")(
+        context, {"id": username, "include_plugin_extras": True}
+    )
+    extras = user.get("plugin_extras") or {}
+    galaxy_extras = extras.get("iwmgalaxy", {})
+    galaxy_extras["ckan_token"] = token
+    extras["iwmgalaxy"] = galaxy_extras
+    toolkit.get_action("user_patch")(context, {"id": username, "plugin_extras": extras})
+
+
 def set_user_galaxy_api_key(username: str, api_key: str) -> None:
     context = _sysadmin_context()
     user = toolkit.get_action("user_show")(

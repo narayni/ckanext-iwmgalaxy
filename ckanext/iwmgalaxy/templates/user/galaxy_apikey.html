@@ -4,15 +4,16 @@
 
 {% block primary_content %}
 <div class="module">
-  <h1 class="page-heading">Galaxy API Key</h1>
-
-  {% if has_key %}
-    <div class="alert alert-success">Galaxy API key is set.</div>
-  {% else %}
-    <div class="alert alert-warning">No Galaxy API key configured.</div>
-  {% endif %}
+  <h1 class="page-heading">Galaxy Integration Settings</h1>
 
   <div class="module-content">
+    <h2>Galaxy API Key</h2>
+    {% if has_key %}
+      <div class="alert alert-success">Galaxy API key is set.</div>
+    {% else %}
+      <div class="alert alert-warning">No Galaxy API key configured.</div>
+    {% endif %}
+
     <p>
       To get your Galaxy API key, log in to
       {% if galaxy_url %}
@@ -23,12 +24,29 @@
       and go to <strong>User &rarr; Preferences &rarr; Manage API Key</strong>.
     </p>
 
+    <h2>CKAN API Token</h2>
+    {% if has_ckan_token %}
+      <div class="alert alert-success">CKAN API token is set.</div>
+    {% else %}
+      <div class="alert alert-warning">No CKAN API token configured. Galaxy cannot fetch private resources without it.</div>
+    {% endif %}
+    <p>
+      Create a CKAN API token at <a href="{{ h.url_for('user.api_tokens', id=c.userobj.name) }}">User &rarr; API Tokens</a>
+      and paste it below. It is stored securely in your profile and used only during export.
+    </p>
+
     <form method="post" action="{{ h.url_for('iwmgalaxy.galaxy_apikey_save') }}">
       {{ h.csrf_input() if h.csrf_input is defined else '' }}
       <div class="form-group">
         <label for="galaxy_api_key">Galaxy API Key</label>
         <input type="password" id="galaxy_api_key" name="galaxy_api_key"
                class="form-control" placeholder="Paste your Galaxy API key here" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="ckan_api_token">CKAN API Token</label>
+        <input type="password" id="ckan_api_token" name="ckan_api_token"
+               class="form-control" placeholder="Paste your CKAN API token here" autocomplete="off">
+        <p class="help-block">Leave blank to keep existing token.</p>
       </div>
       <button type="submit" class="btn btn-primary">Save</button>
     </form>

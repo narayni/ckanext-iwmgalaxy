@@ -24,10 +24,11 @@ def galaxy_apikey_show():
     if not toolkit.c.user:
         toolkit.abort(403, toolkit._("Login required"))
     has_key = helpers.current_user_has_galaxy_key()
+    has_ckan_token = bool(helpers.get_user_ckan_token(toolkit.c.user))
     galaxy_url = helpers.get_galaxy_url()
     return toolkit.render(
         "user/galaxy_apikey.html",
-        extra_vars={"has_key": has_key, "galaxy_url": galaxy_url},
+        extra_vars={"has_key": has_key, "has_ckan_token": has_ckan_token, "galaxy_url": galaxy_url},
     )
 
 
@@ -46,6 +47,9 @@ def galaxy_apikey_save():
         )
         return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
     helpers.set_user_galaxy_api_key(toolkit.c.user, api_key)
+    ckan_token = request.form.get("ckan_api_token", "").strip()
+    if ckan_token:
+        helpers.set_user_ckan_token(toolkit.c.user, ckan_token)
     toolkit.h.flash_success(toolkit._("Galaxy API key saved."))
     return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
 
@@ -108,7 +112,15 @@ def export_to_galaxy(id):
             )
             history_id = history["id"]
 
-        items = [{"url": r["url"], "name": r.get("name") or r["url"]} for r in resources]
+        ckan_token = helpers.get_user_ckan_token(toolkit.c.user)
+        items = []
+        for r in resources:
+            url = r["url"]
+            if ckan_token and "?" not in url:
+                url = url + "?apikey=" + ckan_token
+            elif ckan_token:
+                url = url + "&apikey=" + ckan_token
+            items.append({"url": url, "name": r.get("name") or r["url"]})
         session.fetch_urls_to_history(history_id, items)
 
         history_url = session.history_ui_url(history_id)
