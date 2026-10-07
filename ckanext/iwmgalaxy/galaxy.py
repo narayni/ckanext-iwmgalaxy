@@ -181,6 +181,7 @@ class GalaxySession:
         Returns the Galaxy job response dict.
         """
         inputs = {
+            "files_0|NAME":          name,
             "files_0|type":          "upload_dataset",
             "files_0|space_to_tab":  "false",
             "files_0|to_posix_lines":"true",
@@ -188,7 +189,6 @@ class GalaxySession:
             "files_0|file_type":     file_type,
             "dbkey":                 "?",
             "file_type":             file_type,
-            "ajax_upload":           "true",
         }
         r = self.s.post(
             self._url("/tools"),

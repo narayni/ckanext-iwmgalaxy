@@ -116,7 +116,7 @@ def export_to_galaxy(id):
             history_id = history["id"]
 
         ckan_token = helpers.get_user_ckan_token(toolkit.c.user)
-        auth_headers = {"Authorization": "Token " + ckan_token} if ckan_token else {}
+        auth_headers = {"Authorization": ckan_token} if ckan_token else {}
 
         # Skip resources already present in the history (avoid duplicates on re-export)
         existing_names = set()
@@ -134,13 +134,25 @@ def export_to_galaxy(id):
             if name in existing_names:
                 skipped += 1
                 continue
-            if auth_headers:
-                # SSO-protected: download server-side, upload bytes to Galaxy
+            # Try Galaxy URL fetch first; fall back to server-side stream if 403
+            fetched = False
+            if not auth_headers:
+                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+                fetched = True
+            if not fetched:
+                # Try unauthenticated fetch first (public resources work without SSO header)
+                try:
+                    probe = _requests.head(r["url"], timeout=10, allow_redirects=True)
+                    if probe.status_code == 200:
+                        session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+                        fetched = True
+                except Exception:
+                    pass
+            if not fetched:
+                # SSO-protected: download server-side with CKAN token, upload bytes
                 resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
                 resp.raise_for_status()
                 session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
-            else:
-                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
             exported += 1
 
         history_url = session.history_ui_url(history_id)
