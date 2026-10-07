@@ -87,18 +87,32 @@ def export_to_galaxy(id):
         return redirect(toolkit.url_for("dataset.read", id=id))
 
     try:
-        history = session.create_history(
-            name=pkg.get("title") or pkg["name"],
-            annotation=pkg.get("notes", ""),
-        )
-        history_id = history["id"]
+        extras = {e["key"]: e["value"] for e in pkg.get("extras", [])}
+        existing_history_id = extras.get("galaxy_history_id", "").strip()
+
+        if existing_history_id:
+            try:
+                session.get_history(existing_history_id)
+                history_id = existing_history_id
+            except Exception:
+                # History gone on Galaxy side — create new one
+                history = session.create_history(
+                    name=pkg.get("title") or pkg["name"],
+                    annotation=pkg.get("notes", ""),
+                )
+                history_id = history["id"]
+        else:
+            history = session.create_history(
+                name=pkg.get("title") or pkg["name"],
+                annotation=pkg.get("notes", ""),
+            )
+            history_id = history["id"]
 
         items = [{"url": r["url"], "name": r.get("name") or r["url"]} for r in resources]
         session.fetch_urls_to_history(history_id, items)
 
         history_url = session.history_ui_url(history_id)
 
-        extras = {e["key"]: e["value"] for e in pkg.get("extras", [])}
         extras["galaxy_history_id"] = history_id
         extras["galaxy_history_url"] = history_url
         extras_list = [{"key": k, "value": v} for k, v in extras.items()]
