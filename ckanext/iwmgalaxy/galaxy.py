@@ -141,24 +141,28 @@ class GalaxySession:
         """
         Upload remote URLs into a Galaxy history using the fetch API.
 
-        items: [{"url": "...", "name": "...", "ext": "auto"}, ...]
+        items: [{"url": "...", "name": "...", "ext": "auto",
+                 "http_headers": {"Authorization": "Token ..."}}]
 
         Returns the Galaxy job dict.
         """
+        elements = []
+        for item in items:
+            elem = {
+                "src": "url",
+                "url": item["url"],
+                "name": item.get("name", "dataset"),
+                "ext": item.get("ext", "auto"),
+            }
+            if item.get("http_headers"):
+                elem["http_headers"] = item["http_headers"]
+            elements.append(elem)
         payload = {
             "history_id": history_id,
             "targets": [
                 {
                     "destination": {"type": "hdas"},
-                    "elements": [
-                        {
-                            "src": "url",
-                            "url": item["url"],
-                            "name": item.get("name", "dataset"),
-                            "ext": item.get("ext", "auto"),
-                        }
-                        for item in items
-                    ],
+                    "elements": elements,
                 }
             ],
         }

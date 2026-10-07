@@ -114,15 +114,31 @@ def export_to_galaxy(id):
             history_id = history["id"]
 
         ckan_token = helpers.get_user_ckan_token(toolkit.c.user)
+        http_headers = {"Authorization": "Token " + ckan_token} if ckan_token else {}
+
+        # Skip resources already present in the history (avoid duplicates on re-export)
+        existing_names = set()
+        if existing_history_id and history_id == existing_history_id:
+            try:
+                existing_ds = session.list_history_datasets(history_id)
+                existing_names = {ds["name"] for ds in existing_ds if not ds.get("deleted")}
+            except Exception:
+                pass
+
         items = []
         for r in resources:
-            url = r["url"]
-            if ckan_token and "?" not in url:
-                url = url + "?apikey=" + ckan_token
-            elif ckan_token:
-                url = url + "&apikey=" + ckan_token
-            items.append({"url": url, "name": r.get("name") or r["url"]})
-        session.fetch_urls_to_history(history_id, items)
+            name = r.get("name") or r["url"]
+            if name in existing_names:
+                continue
+            item = {"url": r["url"], "name": name}
+            if http_headers:
+                item["http_headers"] = http_headers
+            items.append(item)
+
+        if items:
+            session.fetch_urls_to_history(history_id, items)
+        else:
+            toolkit.h.flash_success(toolkit._("All resources already in Galaxy history."))
 
         history_url = session.history_ui_url(history_id)
 
