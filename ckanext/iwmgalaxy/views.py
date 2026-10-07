@@ -37,20 +37,21 @@ def galaxy_apikey_save():
     if not toolkit.c.user:
         toolkit.abort(403, toolkit._("Login required"))
     api_key = request.form.get("galaxy_api_key", "").strip()
-    if not api_key:
-        toolkit.h.flash_error(toolkit._("API key cannot be empty."))
+    if api_key:
+        session = GalaxySession(api_key=api_key)
+        if not session.check_connection():
+            toolkit.h.flash_error(
+                toolkit._("Could not validate Galaxy API key. Check the key and Galaxy URL.")
+            )
+            return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
+        helpers.set_user_galaxy_api_key(toolkit.c.user, api_key)
+    elif not helpers.current_user_has_galaxy_key():
+        toolkit.h.flash_error(toolkit._("Galaxy API key cannot be empty."))
         return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
-    session = GalaxySession(api_key=api_key)
-    if not session.check_connection():
-        toolkit.h.flash_error(
-            toolkit._("Could not validate Galaxy API key. Check the key and Galaxy URL.")
-        )
-        return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
-    helpers.set_user_galaxy_api_key(toolkit.c.user, api_key)
     ckan_token = request.form.get("ckan_api_token", "").strip()
     if ckan_token:
         helpers.set_user_ckan_token(toolkit.c.user, ckan_token)
-    toolkit.h.flash_success(toolkit._("Galaxy API key saved."))
+    toolkit.h.flash_success(toolkit._("Settings saved."))
     return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
 
 
