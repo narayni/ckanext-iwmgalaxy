@@ -1,0 +1,407 @@
+scheming_version: 2
+dataset_type: electrospinning
+about: Electrospinning experiment dataset (DCAT-AP mapped)
+
+dataset_fields:
+
+# ── DCAT-AP core ────────────────────────────────────────────────────────────
+
+  - field_name: title
+    label: Title
+    required: true
+    form_placeholder: Title of the experiment
+
+  - field_name: name
+    label: URL
+    validators: not_empty unicode_safe name_validator package_name_validator
+
+  - field_name: notes
+    label: Description
+    form_snippet: markdown.html
+    form_placeholder: Short description of the experiment (≤500 chars)
+
+  - field_name: identifier
+    label: Experiment ID
+    help_text: "DCAT: dct:identifier — worksheet ID from RSpace"
+    display_property: dct:identifier
+    form_placeholder: e.g. RSpace-WS-00123
+
+  - field_name: issued
+    label: Experiment Date
+    help_text: "DCAT: dct:issued — ISO 8601 date"
+    display_property: dct:issued
+    form_placeholder: "2024-06-01"
+    validators: ignore_missing
+
+  - field_name: creator
+    label: Experimenter
+    help_text: "DCAT: dct:creator — person responsible for the experiment"
+    display_property: dct:creator
+    form_placeholder: Full name
+
+  - field_name: experiment_type
+    label: Experiment Type
+    help_text: "DCAT: dct:type — CHMO:0001620"
+    display_property: dct:type
+    form_snippet: select.html
+    choices:
+      - value: Electrospinning
+        label: Electrospinning
+      - value: Melt electrospinning
+        label: Melt electrospinning
+      - value: Solution electrospinning
+        label: Solution electrospinning
+    default_value: Electrospinning
+
+  - field_name: tag_string
+    label: Keywords
+    preset: tag_string_autocomplete
+
+  - field_name: owner_org
+    label: Organization
+    validators: owner_org_validator unicode_safe
+    form_snippet: organization.html
+
+  - field_name: license_id
+    label: License
+    form_snippet: license.html
+
+# ── Material ─────────────────────────────────────────────────────────────────
+
+  - field_name: material_type
+    label: Material Type
+    form_snippet: select.html
+    choices:
+      - value: Solution
+        label: Solution
+      - value: Suspension
+        label: Suspension
+      - value: Melt
+        label: Melt
+    display_group: Material
+
+  - field_name: material_name
+    label: Material Name
+    form_placeholder: Name as referenced in RSpace inventory
+    display_group: Material
+
+  - field_name: solvent
+    label: Solvent
+    help_text: "CHEBI:46787"
+    form_placeholder: e.g. Ethanol
+    display_group: Material
+
+  - field_name: polymer_type
+    label: Polymer Type
+    form_placeholder: e.g. PVA Mw 34000 Da, Sigma-Aldrich
+    display_group: Material
+
+  - field_name: polymer_concentration_value
+    label: Polymer Concentration (value)
+    validators: ignore_missing
+    form_placeholder: "10"
+    display_group: Material
+
+  - field_name: polymer_concentration_unit
+    label: Polymer Concentration (unit)
+    form_placeholder: wt%
+    display_group: Material
+
+  - field_name: bacteria_strain
+    label: Bacteria Strain
+    display_group: Material
+
+  - field_name: bacteria_od_value
+    label: Bacteria OD (value)
+    validators: ignore_missing
+    display_group: Material
+
+  - field_name: bacteria_od_unit
+    label: Bacteria OD (unit)
+    form_placeholder: OD600
+    display_group: Material
+
+# ── Sample IDs ───────────────────────────────────────────────────────────────
+
+  - field_name: ink_sample_id
+    label: Ink Sample ID
+    help_text: RSpace identifier
+    display_group: Samples
+
+  - field_name: polymer_sample_id
+    label: Polymer Sample ID
+    help_text: RSpace identifier
+    display_group: Samples
+
+  - field_name: bacteria_sample_id
+    label: Bacteria Sample ID
+    help_text: RSpace identifier
+    display_group: Samples
+
+# ── Device ───────────────────────────────────────────────────────────────────
+
+  - field_name: device_manufacturer
+    label: Device Manufacturer
+    help_text: "NCIT:C218682"
+    display_group: Device
+
+  - field_name: device_type
+    label: Device Type
+    form_placeholder: e.g. LE50 with environmental control
+    display_group: Device
+
+# ── Environment ───────────────────────────────────────────────────────────────
+
+  - field_name: temperature_setting_value
+    label: Temperature Setting (value)
+    validators: ignore_missing
+    form_placeholder: "25"
+    display_group: Environment
+
+  - field_name: temperature_setting_unit
+    label: Temperature Setting (unit)
+    form_placeholder: "°C"
+    display_group: Environment
+
+  - field_name: relative_humidity_value
+    label: Relative Humidity (value)
+    validators: ignore_missing
+    form_placeholder: "30"
+    display_group: Environment
+
+  - field_name: relative_humidity_unit
+    label: Relative Humidity (unit)
+    form_placeholder: "%"
+    display_group: Environment
+
+  - field_name: air_flow_value
+    label: Air Flow (value)
+    validators: ignore_missing
+    display_group: Environment
+
+  - field_name: air_flow_unit
+    label: Air Flow (unit)
+    form_placeholder: m³/h
+    display_group: Environment
+
+  - field_name: wait_time_to_stabilize_value
+    label: Wait Time to Stabilize (value)
+    validators: ignore_missing
+    display_group: Environment
+
+  - field_name: wait_time_to_stabilize_unit
+    label: Wait Time to Stabilize (unit)
+    form_placeholder: h
+    display_group: Environment
+
+# ── Setup ─────────────────────────────────────────────────────────────────────
+
+  - field_name: syringe
+    label: Syringe
+    form_placeholder: e.g. 10 ml Luer-Lock, Braun
+    display_group: Setup
+
+  - field_name: syringe_heater
+    label: Syringe Heater
+    form_snippet: select.html
+    choices:
+      - value: "Off"
+        label: "Off"
+      - value: "On"
+        label: "On"
+    display_group: Setup
+
+  - field_name: syringe_heater_temperature_value
+    label: Syringe Heater Temperature (value)
+    validators: ignore_missing
+    display_group: Setup
+
+  - field_name: syringe_heater_temperature_unit
+    label: Syringe Heater Temperature (unit)
+    form_placeholder: "°C"
+    display_group: Setup
+
+  - field_name: orientation
+    label: Spinneret Orientation
+    form_snippet: select.html
+    choices:
+      - value: Horizontal
+        label: Horizontal
+      - value: Vertical
+        label: Vertical
+    display_group: Setup
+
+  - field_name: needle
+    label: Needle
+    form_placeholder: e.g. 15 mm blunt, ID 0.41 mm
+    display_group: Setup
+
+  - field_name: needle_collector_distance_value
+    label: Needle–Collector Distance (value)
+    validators: ignore_missing
+    display_group: Setup
+
+  - field_name: needle_collector_distance_unit
+    label: Needle–Collector Distance (unit)
+    form_placeholder: cm
+    display_group: Setup
+
+# ── Scanning ──────────────────────────────────────────────────────────────────
+
+  - field_name: scanning_range_min
+    label: Scanning Range Min
+    validators: ignore_missing
+    display_group: Scanning
+
+  - field_name: scanning_range_max
+    label: Scanning Range Max
+    validators: ignore_missing
+    display_group: Scanning
+
+  - field_name: scanning_range_unit
+    label: Scanning Range Unit
+    form_placeholder: mm
+    display_group: Scanning
+
+  - field_name: scanning_position_value
+    label: Scanning Position (value)
+    validators: ignore_missing
+    display_group: Scanning
+
+  - field_name: scanning_position_unit
+    label: Scanning Position (unit)
+    form_placeholder: mm
+    display_group: Scanning
+
+  - field_name: scanning_speed_value
+    label: Scanning Speed (value)
+    validators: ignore_missing
+    display_group: Scanning
+
+  - field_name: scanning_speed_unit
+    label: Scanning Speed (unit)
+    form_placeholder: mm/s
+    display_group: Scanning
+
+# ── Collector ─────────────────────────────────────────────────────────────────
+
+  - field_name: collector_geometry
+    label: Collector Geometry
+    form_placeholder: e.g. Roll
+    display_group: Collector
+
+  - field_name: collector_material
+    label: Collector Material
+    form_placeholder: e.g. Al + Al-foil + silicone baking paper
+    display_group: Collector
+
+  - field_name: collector_speed_value
+    label: Collector Speed (value)
+    validators: ignore_missing
+    display_group: Collector
+
+  - field_name: collector_speed_unit
+    label: Collector Speed (unit)
+    form_placeholder: rpm
+    display_group: Collector
+
+  - field_name: collector_voltage_value
+    label: Collector Voltage (value)
+    validators: ignore_missing
+    form_placeholder: "-10"
+    display_group: Collector
+
+  - field_name: collector_voltage_unit
+    label: Collector Voltage (unit)
+    form_placeholder: kV
+    display_group: Collector
+
+# ── Process ───────────────────────────────────────────────────────────────────
+
+  - field_name: flow_rate_min
+    label: Flow Rate Min
+    validators: ignore_missing
+    display_group: Process
+
+  - field_name: flow_rate_max
+    label: Flow Rate Max
+    validators: ignore_missing
+    display_group: Process
+
+  - field_name: flow_rate_unit
+    label: Flow Rate Unit
+    form_placeholder: mL/h
+    display_group: Process
+
+  - field_name: spinneret_voltage_min
+    label: Spinneret Voltage Min
+    validators: ignore_missing
+    display_group: Process
+
+  - field_name: spinneret_voltage_max
+    label: Spinneret Voltage Max
+    validators: ignore_missing
+    display_group: Process
+
+  - field_name: spinneret_voltage_unit
+    label: Spinneret Voltage Unit
+    form_placeholder: kV
+    display_group: Process
+
+# ── Observation ───────────────────────────────────────────────────────────────
+
+  - field_name: jet_state
+    label: Jet State
+    form_snippet: select.html
+    choices:
+      - value: jet_stable_with_fibers
+        label: Stable jet — fibers
+      - value: jet_stable_no_fibers
+        label: Stable jet — no fibers
+      - value: jet_unstable_with_fibers
+        label: Unstable jet — fibers
+      - value: jet_unstable_no_fibers
+        label: Unstable jet — no fibers
+      - value: droplets
+        label: Droplets
+      - value: error
+        label: Error
+    display_group: Observation
+
+  - field_name: observation_valid
+    label: Valid Observation
+    help_text: "OBCS:0000060"
+    form_snippet: select.html
+    choices:
+      - value: "true"
+        label: "Yes"
+      - value: "false"
+        label: "No"
+    display_group: Observation
+
+# ── Data Log ─────────────────────────────────────────────────────────────────
+
+  - field_name: data_log_sampling_rate_value
+    label: Data Logger Sampling Rate (value)
+    validators: ignore_missing
+    display_group: Data Log
+
+  - field_name: data_log_sampling_rate_unit
+    label: Data Logger Sampling Rate (unit)
+    form_placeholder: "samples/min"
+    display_group: Data Log
+
+resource_fields:
+
+  - field_name: url
+    label: URL
+    validators: not_empty
+
+  - field_name: name
+    label: Name
+
+  - field_name: description
+    label: Description
+
+  - field_name: format
+    label: Format
