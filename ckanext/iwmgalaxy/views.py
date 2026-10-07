@@ -1,3 +1,5 @@
+import io
+import requests as _requests
 from flask import Blueprint, request, redirect
 from ckan.plugins import toolkit
 from . import helpers
@@ -114,7 +116,7 @@ def export_to_galaxy(id):
             history_id = history["id"]
 
         ckan_token = helpers.get_user_ckan_token(toolkit.c.user)
-        http_headers = {"Authorization": "Token " + ckan_token} if ckan_token else {}
+        auth_headers = {"Authorization": "Token " + ckan_token} if ckan_token else {}
 
         # Skip resources already present in the history (avoid duplicates on re-export)
         existing_names = set()
@@ -125,20 +127,21 @@ def export_to_galaxy(id):
             except Exception:
                 pass
 
-        items = []
+        exported = 0
+        skipped = 0
         for r in resources:
             name = r.get("name") or r["url"]
             if name in existing_names:
+                skipped += 1
                 continue
-            item = {"url": r["url"], "name": name}
-            if http_headers:
-                item["http_headers"] = http_headers
-            items.append(item)
-
-        if items:
-            session.fetch_urls_to_history(history_id, items)
-        else:
-            toolkit.h.flash_success(toolkit._("All resources already in Galaxy history."))
+            if auth_headers:
+                # SSO-protected: download server-side, upload bytes to Galaxy
+                resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
+                resp.raise_for_status()
+                session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
+            else:
+                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+            exported += 1
 
         history_url = session.history_ui_url(history_id)
 
@@ -147,9 +150,13 @@ def export_to_galaxy(id):
         extras_list = [{"key": k, "value": v} for k, v in extras.items()]
 
         toolkit.get_action("package_patch")(context, {"id": id, "extras": extras_list})
-        toolkit.h.flash_success(
-            toolkit._("Exported to Galaxy. History: {}".format(history_url))
-        )
+        if exported:
+            msg = "Exported {} resource(s) to Galaxy. History: {}".format(exported, history_url)
+            if skipped:
+                msg += " ({} already present, skipped)".format(skipped)
+            toolkit.h.flash_success(toolkit._(msg))
+        else:
+            toolkit.h.flash_success(toolkit._("All resources already in Galaxy history: {}".format(history_url)))
     except Exception as exc:
         toolkit.h.flash_error(toolkit._("Galaxy export failed: {}".format(str(exc))))
 
