@@ -187,15 +187,12 @@ def export_to_galaxy(id):
             metadata_name = "{}_metadata.json".format(pkg["name"])
             # Delete existing metadata file in history if present
             metadata_existed = False
-            try:
-                all_ds = session.list_history_datasets(history_id)
-                for ds in all_ds:
-                    if ds.get("name") == metadata_name and not ds.get("deleted"):
-                        session.delete_history_dataset(history_id, ds["id"])
-                        metadata_existed = True
-                        break
-            except Exception:
-                pass
+            all_ds = session.list_history_datasets(history_id)
+            for ds in all_ds:
+                if ds.get("name") == metadata_name and not ds.get("deleted"):
+                    session.delete_history_dataset(history_id, ds["id"])
+                    metadata_existed = True
+                    break
             metadata_bytes = io.BytesIO(json.dumps(metadata, indent=2, ensure_ascii=False).encode("utf-8"))
             session.upload_file_to_history(history_id, metadata_bytes, metadata_name, file_type="json")
             metadata_action = "updated" if metadata_existed else "exported"
