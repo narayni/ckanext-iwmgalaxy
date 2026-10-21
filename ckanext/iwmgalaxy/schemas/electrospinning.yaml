@@ -10,6 +10,10 @@ dataset_fields:
     label: Title
     required: true
     form_placeholder: Title of the experiment
+    form_attrs:
+      data-module: slug-preview-target
+      data-module-prefix: /electrospinning/
+      data-module-placeholder: <slug>
 
   - field_name: name
     label: URL
