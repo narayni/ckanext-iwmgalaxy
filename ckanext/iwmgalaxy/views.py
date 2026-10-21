@@ -91,7 +91,12 @@ def export_to_galaxy(id):
     if session is None:
         return redirect(toolkit.url_for("iwmgalaxy.galaxy_apikey_show"))
 
-    resources = [r for r in pkg.get("resources", []) if r.get("url")]
+    resources = [
+        r for r in pkg.get("resources", [])
+        if r.get("url")
+        and "fuseki/sparql" not in r.get("url", "")
+        and r.get("format", "").upper() not in ("SPARQL", "API/SPARQL")
+    ]
     if not resources:
         toolkit.h.flash_error(toolkit._("No resources with URLs to export."))
         return redirect(toolkit.url_for("dataset.read", id=id))
