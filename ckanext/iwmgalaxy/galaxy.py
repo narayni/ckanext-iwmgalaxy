@@ -178,28 +178,41 @@ class GalaxySession:
     def upload_file_to_history(self, history_id: str, file_obj, name: str,
                                 file_type: str = "auto") -> dict:
         """
-        Upload a file-like object to a Galaxy history by base64-encoding
-        the content into a data: URL and passing it to the fetch API.
-        Avoids multipart and upload1 restrictions on usegalaxy.eu.
+        Upload a file-like object to a Galaxy history using paste_content
+        (text) or base64 data URL fallback for binary content.
         Returns the Galaxy job response dict.
         """
         content = file_obj.read() if hasattr(file_obj, "read") else file_obj
-        b64 = base64.b64encode(content).decode()
-        data_url = f"data:application/octet-stream;base64,{b64}"
+        # Try to decode as text for paste_content (works for TTL, CSV, etc.)
+        try:
+            text_content = content.decode("utf-8")
+            element = {
+                "src": "paste",
+                "paste_content": text_content,
+                "name": name,
+                "ext": file_type,
+                "dbkey": "?",
+            }
+        except UnicodeDecodeError:
+            # Binary file — use base64 data URL
+            b64 = base64.b64encode(content).decode()
+            element = {
+                "src": "url",
+                "url": f"data:application/octet-stream;base64,{b64}",
+                "name": name,
+                "ext": file_type,
+                "dbkey": "?",
+            }
         payload = {
             "history_id": history_id,
             "targets": [{
                 "destination": {"type": "hdas"},
-                "elements": [{
-                    "src": "url",
-                    "url": data_url,
-                    "name": name,
-                    "ext": file_type,
-                    "dbkey": "?",
-                }],
+                "elements": [element],
             }],
         }
         r = self.s.post(self._url("/tools/fetch"), json=payload, timeout=120)
+        if not r.ok:
+            log.error("Galaxy fetch failed %s: %s", r.status_code, r.text[:500])
         r.raise_for_status()
         return r.json()
 
