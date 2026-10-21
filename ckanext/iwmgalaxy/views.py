@@ -1,6 +1,9 @@
 import io
+import logging
 import requests as _requests
 from flask import Blueprint, request, redirect
+
+log = logging.getLogger(__name__)
 from ckan.plugins import toolkit
 from . import helpers
 from .galaxy import GalaxySession
@@ -136,20 +139,29 @@ def export_to_galaxy(id):
             if name in existing_names:
                 skipped += 1
                 continue
+            # Always try Galaxy URL fetch first — works for all file types
+            # when CKAN is publicly accessible. Fall back to server-side
+            # stream+paste only for text files when SSO blocks Galaxy.
             try:
-                if auth_headers:
-                    # SSO-protected: download server-side with CKAN token, upload via paste
+                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+                exported += 1
+            except Exception as fetch_err:
+                if not auth_headers:
+                    raise
+                # URL fetch failed — try stream download + paste (text only)
+                try:
                     resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
                     resp.raise_for_status()
                     session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
-                else:
-                    # No token — let Galaxy fetch URL directly
-                    session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
-                exported += 1
-            except ValueError as ve:
-                # Binary file — skip with flash warning
-                toolkit.h.flash_error(toolkit._(str(ve)))
-                skipped += 1
+                    exported += 1
+                except ValueError as ve:
+                    # Binary file, can't upload via paste — skip with warning
+                    log.warning("Skipping binary resource '%s': %s", name, ve)
+                    toolkit.h.flash_error(toolkit._(
+                        "Binary file '{}' skipped — Galaxy API does not support binary upload. "
+                        "Upload it manually to Galaxy.".format(name)
+                    ))
+                    skipped += 1
 
         history_url = session.history_ui_url(history_id)
 
