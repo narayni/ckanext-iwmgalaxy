@@ -177,25 +177,25 @@ class GalaxySession:
     def upload_file_to_history(self, history_id: str, file_obj, name: str,
                                 file_type: str = "auto") -> dict:
         """
-        Upload a file-like object to a Galaxy history.
+        Upload a file-like object to a Galaxy history using the fetch API
+        with multipart file upload (src: files). Works on usegalaxy.eu
+        where upload1 tool is restricted.
         Returns the Galaxy job response dict.
         """
-        inputs = {
-            "files_0|NAME":          name,
-            "files_0|type":          "upload_dataset",
-            "files_0|space_to_tab":  "false",
-            "files_0|to_posix_lines":"true",
-            "files_0|dbkey":         "?",
-            "files_0|file_type":     file_type,
-            "dbkey":                 "?",
-            "file_type":             file_type,
-        }
+        targets = json.dumps([{
+            "destination": {"type": "hdas"},
+            "elements": [{
+                "src": "files",
+                "name": name,
+                "ext": file_type,
+                "dbkey": "?",
+            }],
+        }])
         r = self.s.post(
-            self._url("/tools"),
+            self._url("/tools/fetch"),
             data={
-                "tool_id":    "upload1",
                 "history_id": history_id,
-                "inputs":     json.dumps(inputs),
+                "targets": targets,
             },
             files={"files_0|file_data": (name, file_obj)},
             timeout=120,

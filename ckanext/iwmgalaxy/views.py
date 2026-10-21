@@ -134,25 +134,14 @@ def export_to_galaxy(id):
             if name in existing_names:
                 skipped += 1
                 continue
-            # Try Galaxy URL fetch first; fall back to server-side stream if 403
-            fetched = False
-            if not auth_headers:
-                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
-                fetched = True
-            if not fetched:
-                # Try unauthenticated fetch first (public resources work without SSO header)
-                try:
-                    probe = _requests.head(r["url"], timeout=10, allow_redirects=True)
-                    if probe.status_code == 200:
-                        session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
-                        fetched = True
-                except Exception:
-                    pass
-            if not fetched:
-                # SSO-protected: download server-side with CKAN token, upload bytes
+            if auth_headers:
+                # SSO-protected: download server-side with CKAN token, upload bytes to Galaxy
                 resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
                 resp.raise_for_status()
                 session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
+            else:
+                # No token — let Galaxy fetch URL directly
+                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
             exported += 1
 
         history_url = session.history_ui_url(history_id)
