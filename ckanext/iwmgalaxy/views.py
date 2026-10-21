@@ -99,10 +99,12 @@ def export_to_galaxy(id):
 
         if existing_history_id:
             try:
-                session.get_history(existing_history_id)
+                h = session.get_history(existing_history_id)
+                if h.get("deleted") or h.get("purged"):
+                    raise ValueError("history deleted")
                 history_id = existing_history_id
             except Exception:
-                # History gone on Galaxy side — create new one
+                # History gone or deleted on Galaxy side — create new one
                 history = session.create_history(
                     name=pkg.get("title") or pkg["name"],
                     annotation=pkg.get("notes", ""),
