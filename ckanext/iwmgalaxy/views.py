@@ -1,4 +1,5 @@
 import io
+import json
 import logging
 import requests as _requests
 from flask import Blueprint, request, redirect
@@ -156,6 +157,45 @@ def export_to_galaxy(id):
                 # Public dataset: let Galaxy fetch URL directly (works for all types).
                 session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
                 exported += 1
+
+        # Export dataset metadata as JSON (electrospinning only)
+        if pkg.get("type") == "electrospinning":
+            _SKIP_FIELDS = {
+                "id", "type", "name", "state", "private", "revision_id",
+                "metadata_created", "metadata_modified", "creator_user_id",
+                "license_url", "isopen", "num_tags", "num_resources",
+                "resources", "relationships_as_subject", "relationships_as_object",
+                "organization", "groups", "extras", "tracking_summary", "url",
+                "version", "owner_org",
+            }
+            metadata = {}
+            # Include organization name
+            if pkg.get("organization"):
+                metadata["organization"] = pkg["organization"].get("title") or pkg["organization"].get("name", "")
+            # Include tags
+            tags = [t["name"] for t in pkg.get("tags", [])]
+            if tags:
+                metadata["keywords"] = tags
+            # Include all other non-empty non-skipped fields
+            for k, v in pkg.items():
+                if k in _SKIP_FIELDS:
+                    continue
+                if v is None or v == "" or v == [] or v == {}:
+                    continue
+                metadata[k] = v
+
+            metadata_name = "{}_metadata.json".format(pkg["name"])
+            # Delete existing metadata file in history if present
+            try:
+                all_ds = session.list_history_datasets(history_id)
+                for ds in all_ds:
+                    if ds.get("name") == metadata_name and not ds.get("deleted"):
+                        session.delete_history_dataset(history_id, ds["id"])
+                        break
+            except Exception:
+                pass
+            metadata_bytes = io.BytesIO(json.dumps(metadata, indent=2, ensure_ascii=False).encode("utf-8"))
+            session.upload_file_to_history(history_id, metadata_bytes, metadata_name, file_type="json")
 
         history_url = session.history_ui_url(history_id)
 

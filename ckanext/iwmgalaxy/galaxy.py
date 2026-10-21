@@ -127,6 +127,14 @@ class GalaxySession:
         r.raise_for_status()
         return r.json()
 
+    def delete_history_dataset(self, history_id: str, dataset_id: str) -> None:
+        """Delete (purge) a dataset from a Galaxy history."""
+        self.s.delete(
+            self._url(f"/histories/{history_id}/contents/{dataset_id}"),
+            params={"purge": True},
+            timeout=15,
+        )
+
     def get_dataset(self, dataset_id: str) -> dict:
         r = self.s.get(self._url(f"/datasets/{dataset_id}"), timeout=10)
         r.raise_for_status()
