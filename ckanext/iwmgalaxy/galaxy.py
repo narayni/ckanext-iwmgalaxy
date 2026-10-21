@@ -193,7 +193,7 @@ class GalaxySession:
                 "Only text-based files (CSV, TTL, TSV, TXT, etc.) are supported."
             )
         element = {
-            "src": "paste",
+            "src": "pasted",
             "paste_content": text_content,
             "name": name,
             "ext": file_type,
