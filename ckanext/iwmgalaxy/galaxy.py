@@ -183,26 +183,22 @@ class GalaxySession:
         Returns the Galaxy job response dict.
         """
         content = file_obj.read() if hasattr(file_obj, "read") else file_obj
-        # Try to decode as text for paste_content (works for TTL, CSV, etc.)
+        # Only text-based files can be uploaded via paste_content.
+        # Binary files (PDF, PNG, etc.) cannot be uploaded this way.
         try:
             text_content = content.decode("utf-8")
-            element = {
-                "src": "paste",
-                "paste_content": text_content,
-                "name": name,
-                "ext": file_type,
-                "dbkey": "?",
-            }
         except UnicodeDecodeError:
-            # Binary file — use base64 data URL
-            b64 = base64.b64encode(content).decode()
-            element = {
-                "src": "url",
-                "url": f"data:application/octet-stream;base64,{b64}",
-                "name": name,
-                "ext": file_type,
-                "dbkey": "?",
-            }
+            raise ValueError(
+                f"Binary file '{name}' cannot be uploaded to Galaxy via API. "
+                "Only text-based files (CSV, TTL, TSV, TXT, etc.) are supported."
+            )
+        element = {
+            "src": "paste",
+            "paste_content": text_content,
+            "name": name,
+            "ext": file_type,
+            "dbkey": "?",
+        }
         payload = {
             "history_id": history_id,
             "targets": [{

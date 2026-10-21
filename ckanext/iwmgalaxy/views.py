@@ -136,15 +136,20 @@ def export_to_galaxy(id):
             if name in existing_names:
                 skipped += 1
                 continue
-            if auth_headers:
-                # SSO-protected: download server-side with CKAN token, upload bytes to Galaxy
-                resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
-                resp.raise_for_status()
-                session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
-            else:
-                # No token — let Galaxy fetch URL directly
-                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
-            exported += 1
+            try:
+                if auth_headers:
+                    # SSO-protected: download server-side with CKAN token, upload via paste
+                    resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
+                    resp.raise_for_status()
+                    session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
+                else:
+                    # No token — let Galaxy fetch URL directly
+                    session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+                exported += 1
+            except ValueError as ve:
+                # Binary file — skip with flash warning
+                toolkit.h.flash_error(toolkit._(str(ve)))
+                skipped += 1
 
         history_url = session.history_ui_url(history_id)
 
