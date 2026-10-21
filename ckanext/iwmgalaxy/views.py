@@ -132,6 +132,7 @@ def export_to_galaxy(id):
             except Exception:
                 pass
 
+        is_private = pkg.get("private", False)
         exported = 0
         skipped = 0
         for r in resources:
@@ -139,29 +140,26 @@ def export_to_galaxy(id):
             if name in existing_names:
                 skipped += 1
                 continue
-            # Always try Galaxy URL fetch first — works for all file types
-            # when CKAN is publicly accessible. Fall back to server-side
-            # stream+paste only for text files when SSO blocks Galaxy.
-            try:
-                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
-                exported += 1
-            except Exception as fetch_err:
-                if not auth_headers:
-                    raise
-                # URL fetch failed — try stream download + paste (text only)
+            if is_private and auth_headers:
+                # Private dataset: Galaxy cannot fetch SSO-protected URLs.
+                # Download server-side and upload via paste (text) only.
                 try:
                     resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
                     resp.raise_for_status()
                     session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
                     exported += 1
                 except ValueError as ve:
-                    # Binary file, can't upload via paste — skip with warning
                     log.warning("Skipping binary resource '%s': %s", name, ve)
                     toolkit.h.flash_error(toolkit._(
-                        "Binary file '{}' skipped — Galaxy API does not support binary upload. "
+                        "Binary file '{}' cannot be exported from private dataset — "
+                        "Galaxy API only supports text files via server-side upload. "
                         "Upload it manually to Galaxy.".format(name)
                     ))
                     skipped += 1
+            else:
+                # Public dataset: let Galaxy fetch URL directly (works for all types).
+                session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
+                exported += 1
 
         history_url = session.history_ui_url(history_id)
 
