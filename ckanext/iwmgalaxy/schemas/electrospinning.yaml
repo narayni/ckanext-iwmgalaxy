@@ -13,7 +13,7 @@ dataset_fields:
 
   - field_name: name
     label: URL
-    validators: not_empty unicode_safe name_validator package_name_validator
+    preset: dataset_slug
 
   - field_name: notes
     label: Description
@@ -38,6 +38,11 @@ dataset_fields:
     help_text: "DCAT: dct:creator — person responsible for the experiment"
     display_property: dct:creator
     form_placeholder: Full name
+
+  - field_name: raw_data_format
+    label: Raw Data Format
+    help_text: Format of the raw data files (e.g. CSV, TIFF, PNG)
+    form_placeholder: e.g. CSV
 
   - field_name: experiment_type
     label: Experiment Type
@@ -107,8 +112,23 @@ dataset_fields:
     form_placeholder: wt%
     display_group: Material
 
+  - field_name: polymer_name
+    label: Polymer Name
+    form_placeholder: e.g. Polyvinyl alcohol
+    display_group: Material
+
+  - field_name: polymer_source
+    label: Polymer Source
+    form_placeholder: e.g. Sigma-Aldrich
+    display_group: Material
+
   - field_name: bacteria_strain
     label: Bacteria Strain
+    display_group: Material
+
+  - field_name: bacteria_source
+    label: Bacteria Source
+    form_placeholder: e.g. ATCC 25922
     display_group: Material
 
   - field_name: bacteria_od_value
@@ -195,6 +215,41 @@ dataset_fields:
     display_group: Environment
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
+
+  - field_name: spinneret_outlet
+    label: Spinneret Outlet
+    form_placeholder: e.g. coaxial, single
+    display_group: Setup
+
+  - field_name: environment_control
+    label: Environment Control
+    form_snippet: select.html
+    choices:
+      - value: "Off"
+        label: "Off"
+      - value: "On"
+        label: "On"
+    display_group: Setup
+
+  - field_name: environment_fan_speed_value
+    label: Environment Fan Speed (value)
+    validators: ignore_missing
+    display_group: Setup
+
+  - field_name: environment_fan_speed_unit
+    label: Environment Fan Speed (unit)
+    form_placeholder: "%"
+    display_group: Setup
+
+  - field_name: image_camera_description
+    label: Image Camera Description
+    form_placeholder: e.g. Dino-Lite AM4515ZT
+    display_group: Setup
+
+  - field_name: video_camera_description
+    label: Video Camera Description
+    form_placeholder: e.g. Basler acA1300
+    display_group: Setup
 
   - field_name: syringe
     label: Syringe
