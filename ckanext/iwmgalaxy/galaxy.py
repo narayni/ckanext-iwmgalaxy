@@ -21,6 +21,7 @@ Import direction (Galaxy → CKAN):
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import requests
@@ -177,29 +178,28 @@ class GalaxySession:
     def upload_file_to_history(self, history_id: str, file_obj, name: str,
                                 file_type: str = "auto") -> dict:
         """
-        Upload a file-like object to a Galaxy history using the fetch API
-        with multipart file upload (src: files). Works on usegalaxy.eu
-        where upload1 tool is restricted.
+        Upload a file-like object to a Galaxy history by base64-encoding
+        the content into a data: URL and passing it to the fetch API.
+        Avoids multipart and upload1 restrictions on usegalaxy.eu.
         Returns the Galaxy job response dict.
         """
-        targets = json.dumps([{
-            "destination": {"type": "hdas"},
-            "elements": [{
-                "src": "files",
-                "name": name,
-                "ext": file_type,
-                "dbkey": "?",
+        content = file_obj.read() if hasattr(file_obj, "read") else file_obj
+        b64 = base64.b64encode(content).decode()
+        data_url = f"data:application/octet-stream;base64,{b64}"
+        payload = {
+            "history_id": history_id,
+            "targets": [{
+                "destination": {"type": "hdas"},
+                "elements": [{
+                    "src": "url",
+                    "url": data_url,
+                    "name": name,
+                    "ext": file_type,
+                    "dbkey": "?",
+                }],
             }],
-        }])
-        r = self.s.post(
-            self._url("/tools/fetch"),
-            data={
-                "history_id": history_id,
-                "targets": targets,
-            },
-            files={"files_0|file_data": (name, file_obj)},
-            timeout=120,
-        )
+        }
+        r = self.s.post(self._url("/tools/fetch"), json=payload, timeout=120)
         r.raise_for_status()
         return r.json()
 
