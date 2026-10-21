@@ -3,7 +3,7 @@
 {% block page_primary_action %}
   {{ super() }}
   {% if h.galaxy_is_galaxy_org(group_dict.name) %}
-    <a href="{{ h.url_for('electrospinning.new') }}" class="btn btn-primary">
+    <a href="{{ h.url_for('electrospinning.new') }}?group={{ group_dict.name }}" class="btn btn-primary">
       Add Electrospinning
     </a>
   {% endif %}
