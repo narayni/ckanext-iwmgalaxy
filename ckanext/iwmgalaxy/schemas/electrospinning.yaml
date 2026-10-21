@@ -24,6 +24,11 @@ dataset_fields:
     form_snippet: markdown.html
     form_placeholder: Short description of the experiment (≤500 chars)
 
+  - field_name: owner_org
+    label: Organization
+    validators: owner_org_validator unicode_safe
+    form_snippet: organization.html
+
   - field_name: identifier
     label: Experiment ID
     help_text: "DCAT: dct:identifier — worksheet ID from RSpace"
@@ -65,11 +70,6 @@ dataset_fields:
   - field_name: tag_string
     label: Keywords
     preset: tag_string_autocomplete
-
-  - field_name: owner_org
-    label: Organization
-    validators: owner_org_validator unicode_safe
-    form_snippet: organization.html
 
   - field_name: license_id
     label: License
