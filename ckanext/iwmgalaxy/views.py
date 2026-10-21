@@ -186,16 +186,19 @@ def export_to_galaxy(id):
 
             metadata_name = "{}_metadata.json".format(pkg["name"])
             # Delete existing metadata file in history if present
+            metadata_existed = False
             try:
                 all_ds = session.list_history_datasets(history_id)
                 for ds in all_ds:
                     if ds.get("name") == metadata_name and not ds.get("deleted"):
                         session.delete_history_dataset(history_id, ds["id"])
+                        metadata_existed = True
                         break
             except Exception:
                 pass
             metadata_bytes = io.BytesIO(json.dumps(metadata, indent=2, ensure_ascii=False).encode("utf-8"))
             session.upload_file_to_history(history_id, metadata_bytes, metadata_name, file_type="json")
+            metadata_action = "updated" if metadata_existed else "exported"
 
         history_url = session.history_ui_url(history_id)
 
@@ -204,13 +207,14 @@ def export_to_galaxy(id):
         extras_list = [{"key": k, "value": v} for k, v in extras.items()]
 
         toolkit.get_action("package_patch")(context, {"id": id, "extras": extras_list})
+        meta_msg = " Metadata JSON {}.".format(metadata_action) if pkg.get("type") == "electrospinning" else ""
         if exported:
-            msg = "Exported {} resource(s) to Galaxy. History: {}".format(exported, history_url)
+            msg = "Exported {} resource(s) to Galaxy.{} History: {}".format(exported, meta_msg, history_url)
             if skipped:
                 msg += " ({} already present, skipped)".format(skipped)
             toolkit.h.flash_success(toolkit._(msg))
         else:
-            toolkit.h.flash_success(toolkit._("All resources already in Galaxy history: {}".format(history_url)))
+            toolkit.h.flash_success(toolkit._("All resources already in Galaxy history.{} History: {}".format(meta_msg, history_url)))
     except Exception as exc:
         toolkit.h.flash_error(toolkit._("Galaxy export failed: {}".format(str(exc))))
 
