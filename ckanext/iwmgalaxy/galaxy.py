@@ -183,15 +183,34 @@ class GalaxySession:
         Returns the Galaxy job response dict.
         """
         content = file_obj.read() if hasattr(file_obj, "read") else file_obj
-        # Only text-based files can be uploaded via paste_content.
-        # Binary files (PDF, PNG, etc.) cannot be uploaded this way.
         try:
             text_content = content.decode("utf-8")
+            is_binary = False
         except UnicodeDecodeError:
-            raise ValueError(
-                f"Binary file '{name}' cannot be uploaded to Galaxy via API. "
-                "Only text-based files (CSV, TTL, TSV, TXT, etc.) are supported."
+            is_binary = True
+
+        if is_binary:
+            # Binary file: try multipart src:files upload (correct key is files_0)
+            targets = json.dumps([{
+                "destination": {"type": "hdas"},
+                "elements": [{
+                    "src": "files",
+                    "name": name,
+                    "ext": file_type,
+                    "dbkey": "?",
+                }],
+            }])
+            r = self.s.post(
+                self._url("/tools/fetch"),
+                data={"history_id": history_id, "targets": targets},
+                files={"files_0": (name, content, "application/octet-stream")},
+                timeout=120,
             )
+            if not r.ok:
+                log.error("Galaxy binary upload failed %s: %s", r.status_code, r.text[:300])
+            r.raise_for_status()
+            return r.json()
+
         element = {
             "src": "pasted",
             "paste_content": text_content,

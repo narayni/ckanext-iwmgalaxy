@@ -143,19 +143,10 @@ def export_to_galaxy(id):
             if is_private and auth_headers:
                 # Private dataset: Galaxy cannot fetch SSO-protected URLs.
                 # Download server-side and upload via paste (text) only.
-                try:
-                    resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
-                    resp.raise_for_status()
-                    session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
-                    exported += 1
-                except ValueError as ve:
-                    log.warning("Skipping binary resource '%s': %s", name, ve)
-                    toolkit.h.flash_error(toolkit._(
-                        "Binary file '{}' cannot be exported from private dataset — "
-                        "Galaxy API only supports text files via server-side upload. "
-                        "Upload it manually to Galaxy.".format(name)
-                    ))
-                    skipped += 1
+                resp = _requests.get(r["url"], headers=auth_headers, timeout=120)
+                resp.raise_for_status()
+                session.upload_file_to_history(history_id, io.BytesIO(resp.content), name)
+                exported += 1
             else:
                 # Public dataset: let Galaxy fetch URL directly (works for all types).
                 session.fetch_urls_to_history(history_id, [{"url": r["url"], "name": name}])
