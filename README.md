@@ -10,21 +10,24 @@ Galaxy import/export functionality.
   covering material, device, environment, process, observation, and data-log metadata
 - **Export to Galaxy** — sends CKAN resource URLs into a new Galaxy history via the fetch API
 - **Import from Galaxy** — pulls datasets from a Galaxy history as new CKAN resources
-- **Per-user Galaxy API key** — stored securely in CKAN `plugin_extras`, managed via `/galaxy/apikey`
+- **Per-user Galaxy API key** — stored in CKAN `plugin_extras`, managed via `/galaxy/apikey`
 - **Organisation-scoped** — Galaxy features only appear for orgs listed in `org_names` config
 
 ## Requirements
 
 - CKAN 2.11+
-- [ckanext-scheming](https://github.com/ckan/ckanext-scheming) (for the electrospinning schema)
+- [ckanext-scheming](https://github.com/ckan/ckanext-scheming) — required for the electrospinning schema:
+  ```bash
+  pip install ckanext-scheming
+  ```
 - Python package `requests`
 
 ## Installation
 
-### Option A — pip install from GitLab
+### Option A — pip install from GitHub
 
 ```bash
-pip install git+https://gitlab.cc-asp.fraunhofer.de/sit/galaxy-plugin.git
+pip install git+https://github.com/narayni/ckanext-iwmgalaxy.git
 ```
 
 ### Option B — Docker (recommended for ckan-docker setups)
@@ -33,7 +36,7 @@ pip install git+https://gitlab.cc-asp.fraunhofer.de/sit/galaxy-plugin.git
 
 ```dockerfile
 RUN pip3 install --no-cache-dir \
-    git+https://gitlab.cc-asp.fraunhofer.de/sit/galaxy-plugin.git
+    git+https://github.com/narayni/ckanext-iwmgalaxy.git
 ```
 
 Or copy the source and install locally (useful for development):
@@ -120,11 +123,26 @@ In the same Galaxy panel:
 1. Paste a Galaxy history ID into the field.
 2. Click **Import from Galaxy** — creates one CKAN resource per dataset in that history.
 
+## Troubleshooting
+
+**Galaxy panel not visible on dataset page**
+- Check `CKANINI__CKANEXT__IWMGALAXY__ORG_NAMES` is set and matches the exact CKAN organisation name (not title).
+- No error is shown if `org_names` is empty — features are silently disabled.
+
+**Export fails with SSL error**
+- Set `CKANINI__CKANEXT__IWMGALAXY__SSL_VERIFY=false` if Galaxy uses a self-signed certificate.
+
+**"No Galaxy API key set" error**
+- Each user must visit `/galaxy/apikey` and save their personal Galaxy API key before exporting.
+
+**Private dataset export fails**
+- User must also save a CKAN API token at `/galaxy/apikey` — required for CKAN to fetch private resource URLs server-side before uploading to Galaxy.
+
 ## Development / contributing
 
 ```bash
-git clone git@gitlab.cc-asp.fraunhofer.de:sit/galaxy-plugin.git
-cd galaxy-plugin
+git clone https://github.com/narayni/ckanext-iwmgalaxy.git
+cd ckanext-iwmgalaxy
 pip install -e .
 ```
 
