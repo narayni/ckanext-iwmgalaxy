@@ -164,6 +164,3 @@ ckanext/iwmgalaxy/
     user/galaxy_apikey.html# API key management page
 ```
 
-## License
-
-MIT
