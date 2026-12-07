@@ -18,10 +18,10 @@ class IwmGalaxyPlugin(SingletonPlugin):
 
     def declare_config_options(self, declaration, key):
         declaration.annotate("ckanext-iwmgalaxy settings")
-        declaration.declare(key["ckanext.iwmgalaxy.org_names"])
-        declaration.declare(key["ckanext.iwmgalaxy.galaxy_url"])
-        declaration.declare(key["ckanext.iwmgalaxy.galaxy_api_key"])
-        declaration.declare(key["ckanext.iwmgalaxy.ssl_verify"])
+        declaration.declare(key.ckanext.iwmgalaxy.org_names)
+        declaration.declare(key.ckanext.iwmgalaxy.galaxy_url)
+        declaration.declare(key.ckanext.iwmgalaxy.galaxy_api_key)
+        declaration.declare(key.ckanext.iwmgalaxy.ssl_verify)
 
     # IBlueprint
 
