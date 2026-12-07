@@ -1,6 +1,6 @@
 {% ckan_extends %}
 
-{% block page_header %}
+{% block content_action %}
   {{ super() }}
   {% if h.galaxy_is_galaxy_org(group_dict.name) %}
     <a href="{{ h.url_for('electrospinning.new') }}" class="btn btn-primary">
