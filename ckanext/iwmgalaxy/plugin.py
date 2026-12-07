@@ -1,5 +1,5 @@
 from ckan.plugins import toolkit, SingletonPlugin, implements
-from ckan.plugins.interfaces import IConfigurer, IBlueprint, ITemplateHelpers
+from ckan.plugins.interfaces import IConfigurer, IBlueprint, ITemplateHelpers, IConfigDeclaration
 from . import helpers, views
 
 
@@ -7,23 +7,21 @@ class IwmGalaxyPlugin(SingletonPlugin):
     implements(IConfigurer)
     implements(IBlueprint)
     implements(ITemplateHelpers)
+    implements(IConfigDeclaration)
 
     # IConfigurer
 
     def update_config(self, config):
         toolkit.add_template_directory(config, "templates")
 
-    def update_config_schema(self, schema):
-        ignore_missing = toolkit.get_validator("ignore_missing")
-        unicode_safe = toolkit.get_validator("unicode_safe")
-        for key in (
-            "ckanext.iwmgalaxy.org_names",
-            "ckanext.iwmgalaxy.galaxy_url",
-            "ckanext.iwmgalaxy.galaxy_api_key",
-            "ckanext.iwmgalaxy.ssl_verify",
-        ):
-            schema.update({key: [ignore_missing, unicode_safe]})
-        return schema
+    # IConfigDeclaration
+
+    def declare_config_options(self, declaration, key):
+        declaration.annotate("ckanext-iwmgalaxy settings")
+        declaration.declare(key["ckanext.iwmgalaxy.org_names"])
+        declaration.declare(key["ckanext.iwmgalaxy.galaxy_url"])
+        declaration.declare(key["ckanext.iwmgalaxy.galaxy_api_key"])
+        declaration.declare(key["ckanext.iwmgalaxy.ssl_verify"])
 
     # IBlueprint
 
